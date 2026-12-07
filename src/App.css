@@ -803,6 +803,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   *::after {
     scroll-behavior: auto !important;
     animation-duration: .01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
   }
@@ -940,6 +941,30 @@ body {
   color: #fff;
 }
 
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-photo-enter {
+  from {
+    opacity: .55;
+    transform: scale(1.06);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 .hero {
   min-height: 0;
   overflow: visible;
@@ -953,6 +978,7 @@ body {
   background-image: url('https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=2200&q=90');
   background-position: center 57%;
   transform: none;
+  animation: hero-photo-enter 1.2s cubic-bezier(.2,.7,.2,1) both;
 }
 
 .hero-shade {
@@ -974,6 +1000,16 @@ body {
   max-width: 690px;
   padding: 25px 0 12px;
 }
+
+.hero-copy > * {
+  animation: rise-in .65s cubic-bezier(.2,.7,.2,1) both;
+}
+
+.hero-copy > :nth-child(1) { animation-delay: .08s; }
+.hero-copy > :nth-child(2) { animation-delay: .16s; }
+.hero-copy > :nth-child(3) { animation-delay: .24s; }
+.hero-copy > :nth-child(4) { animation-delay: .32s; }
+.hero-copy > :nth-child(5) { animation-delay: .4s; }
 
 .hero .eyebrow {
   color: #d7e7fa;
@@ -1256,7 +1292,14 @@ body {
   color: #102b51;
   background: #f9fbff;
   box-shadow: 0 3px 12px rgba(0, 9, 29, .23);
+  animation: rise-in .55s cubic-bezier(.2,.7,.2,1) both;
 }
+
+.vehicle-card:nth-child(1) { animation-delay: .06s; }
+.vehicle-card:nth-child(2) { animation-delay: .12s; }
+.vehicle-card:nth-child(3) { animation-delay: .18s; }
+.vehicle-card:nth-child(4) { animation-delay: .24s; }
+.vehicle-card:nth-child(5) { animation-delay: .3s; }
 
 .vehicle-card:hover {
   box-shadow: 0 8px 20px rgba(0, 10, 34, .38);
@@ -1382,11 +1425,16 @@ body {
   width: 17px;
   height: 17px;
   flex: 0 0 auto;
+  transition: transform .2s ease;
 }
 
 .vehicle-card-bottom button:hover {
   color: #fff;
   background: #004fc7;
+}
+
+.vehicle-card-bottom button:hover svg {
+  transform: translateX(3px);
 }
 
 .catalog-footnote {
