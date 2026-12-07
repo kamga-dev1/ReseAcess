@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  ArrowLeft, ArrowRight, BadgeCheck, Bell, CalendarDays, CarFront,
-  Check, ChevronDown, CircleHelp, Clock3, Euro, Fuel, Gauge, Headphones, Heart,
-  MapPin, Menu, Search, ShieldCheck, SlidersHorizontal, Truck, Trophy, UserRound,
-  X,
+  ArrowLeft, ArrowRight, BadgeCheck, Bell, CalendarDays, CarFront, Check, CheckCircle2,
+  ChevronDown, CircleHelp, Clock3, Euro, Eye, EyeOff, Fuel, Gauge, Globe, Headphones, Heart,
+  LockKeyhole, Mail, MapPin, Menu, Phone, Search, ShieldCheck, SlidersHorizontal, Truck,
+  Trophy, UserRound, UserRoundPlus, X,
 } from 'lucide-react'
 import './App.css'
 
@@ -205,7 +205,11 @@ function App() {
   }
 
   function signIn(formData) {
-    const nextUser = { name: formData.name, email: formData.email }
+    const nextUser = {
+      name: formData.name,
+      email: formData.email,
+      ...(formData.phone ? { phone: formData.phone, country: formData.country } : {}),
+    }
     setUser(nextUser)
     setDialog('')
     notify(`Bienvenue ${nextUser.name} !`)
@@ -323,7 +327,7 @@ function App() {
                 ))}
               </div>
             ) : (
-              <div className="empty-state"><Search size={25} /><h3>Aucun véhicule trouvé</h3><p>Essayez une autre recherche ou consultez tout le catalogue.</p><button className="button button-outline" onClick={() => { setSearch(''); setBrandFilter('Toutes les marques'); setQuickBrand('Toutes les marques'); setQuickModel('Tous les modèles'); setQuickYear('Toutes les années'); setQuickFuel('Tous les carburants'); setYearFilter('Toutes les années'); setFuelFilter('Tous les carburants'); setMaxPrice('all'); setShowFavorites(false); setShowAllVehicles(false) }}>Réinitialiser les filtres</button></div>
+              <div className="empty-state"><Search size={25} /><h3>Aucun véhicule trouvé</h3><p>Essayez une autre recherche ou consultez tout le catalogue.</p><button className="button button-outline" onClick={() => { setSearch(''); setBrandFilter('Toutes les marques'); setYearFilter('Toutes les années'); setFuelFilter('Tous les carburants'); setMaxPrice('all'); setShowFavorites(false); setShowAllVehicles(false) }}>Réinitialiser les filtres</button></div>
             )}
             {filteredVehicles.length > 5 && <button className="view-catalogue" onClick={() => setShowAllVehicles((current) => !current)}>{showAllVehicles ? 'Voir les véhicules populaires' : 'Voir tout le catalogue'} <ArrowRight size={15} /></button>}
             <div className="catalog-footnote"><CircleHelp size={15} /> Prix affichés en euros. Les frais de transport et d’importation sont estimés séparément selon votre destination.</div>
@@ -382,7 +386,7 @@ function App() {
         />
       )}
       {dialog === 'order' && selectedVehicle && <OrderDialog vehicle={selectedVehicle} onClose={() => setDialog('')} onSubmit={placeOrder} />}
-      {(dialog === 'auth' || dialog === 'register') && <AuthDialog mode={dialog} onClose={() => setDialog('')} onSubmit={signIn} />}
+      {(dialog === 'auth' || dialog === 'register') && <AuthPage key={dialog} mode={dialog} onClose={() => setDialog('')} onSwitch={setDialog} onSubmit={signIn} />}
       {dialog === 'tracking' && <TrackingDialog orders={orders} onClose={() => setDialog('')} />}
       {dialog === 'account' && <AccountDialog user={user} orders={orders} onClose={() => setDialog('')} onLogout={() => { setUser(null); setDialog(''); notify('Vous êtes déconnecté.') }} />}
       {dialog === 'admin-login' && <AdminLoginDialog onClose={() => setDialog('')} onEnter={() => { setUser({ name: 'Administrateur', email: 'admin@reseacess.local', role: 'admin' }); setDialog(''); setAdminView(true) }} />}
@@ -464,22 +468,181 @@ function OrderDialog({ vehicle, onClose, onSubmit }) {
   )
 }
 
-function AuthDialog({ mode, onClose, onSubmit }) {
+function AuthPage({ mode, onClose, onSwitch, onSubmit }) {
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [country, setCountry] = useState('Cameroun')
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [registerStep, setRegisterStep] = useState(1)
+  const [error, setError] = useState('')
+  const [forgotMessage, setForgotMessage] = useState('')
+  const isRegister = mode === 'register'
+
+  useEffect(() => {
+    function closeOnEscape(event) {
+      if (event.key === 'Escape') onClose()
+    }
+
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [onClose])
+
   function submit(event) {
     event.preventDefault()
-    if (email) onSubmit({ email, name: name.trim() || email.split('@')[0] })
+    if (isRegister && registerStep === 1) {
+      setRegisterStep(2)
+      return
+    }
+    if (isRegister && password !== confirmPassword) {
+      setError('Les mots de passe ne correspondent pas.')
+      return
+    }
+    onSubmit({ email, name: isRegister ? name.trim() : email.split('@')[0], phone, country })
   }
+
   return (
-    <Modal onClose={onClose} title={mode === 'register' ? 'Créer votre compte' : 'Bienvenue chez ReseAcess'} subtitle={mode === 'register' ? 'Retrouvez vos demandes et le suivi de votre importation au même endroit.' : 'Connectez-vous pour retrouver vos demandes et suivre votre projet.'}>
-      <form className="dialog-form" onSubmit={submit}>
-        <div className="demo-banner"><BadgeCheck size={17} /> Démonstration : votre espace est enregistré sur cet appareil.</div>
-        {mode === 'register' && <Field label="Votre nom"><input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Nom et prénom" /></Field>}
-        <Field label="Adresse e-mail"><input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vous@exemple.com" /></Field>
-        <button className="button button-primary form-submit" type="submit">{mode === 'register' ? 'Créer mon compte' : 'Continuer'} <ArrowRight size={17} /></button>
-      </form>
-    </Modal>
+    <div className={`auth-page ${isRegister ? 'auth-page-register' : 'auth-page-login'}`} role="dialog" aria-modal="true" aria-label={isRegister ? 'Inscription client' : 'Connexion client'}>
+      <section className="auth-visual">
+        <img className="auth-visual-image" src="https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=1600&q=85" alt="" />
+        <div className="auth-visual-shade" />
+        <div className="auth-visual-top">
+          <button type="button" className="auth-brand" onClick={onClose} aria-label="Retour à l’accueil ReseAcess">
+            <span className="auth-brand-mark">R<span>.</span></span>
+            <span className="auth-brand-name">reseacess<small>IMPORTATION AUTOMOBILE</small></span>
+          </button>
+          <span className="auth-brand-tagline">Importez · Conduisez · Réalisez vos rêves</span>
+        </div>
+        <div className="auth-visual-copy">
+          {isRegister ? (
+            <>
+              <p className="auth-kicker">REJOIGNEZ NOTRE COMMUNAUTÉ</p>
+              <h2>Votre projet automobile commence <em>ici.</em></h2>
+              <ul className="auth-benefits">
+                <li><CheckCircle2 /> Accédez à notre catalogue de véhicules</li>
+                <li><CheckCircle2 /> Retrouvez vos demandes d’achat</li>
+                <li><CheckCircle2 /> Suivez votre commande à chaque étape</li>
+              </ul>
+            </>
+          ) : (
+            <>
+              <p className="auth-kicker">POLOGNE → CAMEROUN</p>
+              <h2>Votre voiture en Europe,<br /><em>à portée de main au Cameroun !</em></h2>
+              <ul className="auth-benefits">
+                <li><ShieldCheck /> Achat sécurisé et transparent</li>
+                <li><CarFront /> Importation fiable depuis la Pologne</li>
+                <li><Headphones /> Accompagnement personnalisé</li>
+              </ul>
+            </>
+          )}
+        </div>
+        <p className="auth-visual-footer">© {currentYear} ReseAcess Mobile</p>
+      </section>
+
+      <section className="auth-panel">
+        <button type="button" className="auth-back" onClick={onClose}><ArrowLeft size={17} /> Retour au site</button>
+        {isRegister ? (
+          <div className="auth-card auth-register-card">
+            <div className="auth-progress" aria-label={`Étape ${registerStep} sur 2`}>
+              <div className={`auth-progress-step ${registerStep === 1 ? 'is-active' : 'is-complete'}`}><span>1</span><small>Vos informations</small></div>
+              <div className="auth-progress-line" />
+              <div className={`auth-progress-step ${registerStep >= 2 ? 'is-active' : ''}`}><span>2</span><small>Confirmation</small></div>
+            </div>
+            <div className="auth-card-heading">
+              <div className="auth-icon"><UserRoundPlus size={23} /></div>
+              <p className="auth-kicker">INSCRIPTION CLIENT</p>
+              <h1>{registerStep === 1 ? 'Créez votre compte' : 'Sécurisez votre compte'}</h1>
+              <p>{registerStep === 1 ? 'Quelques informations pour commencer.' : 'Choisissez un mot de passe pour votre espace client.'}</p>
+            </div>
+            <form className="auth-form" onSubmit={submit}>
+              {registerStep === 1 ? (
+                <div className="auth-fields-grid auth-step-content" key="details">
+                  <AuthField id="register-name" label="Nom complet" icon={<UserRound size={17} />}>
+                    <input id="register-name" autoFocus autoComplete="name" required value={name} onChange={(event) => setName(event.target.value)} placeholder="Votre nom et prénom" />
+                  </AuthField>
+                  <AuthField id="register-email" label="E-mail" icon={<Mail size={17} />}>
+                    <input id="register-email" autoComplete="email" required type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="vous@exemple.com" />
+                  </AuthField>
+                  <AuthField id="register-phone" label="Téléphone" icon={<Phone size={17} />}>
+                    <input id="register-phone" autoComplete="tel" required type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+237 6 12 34 56 78" />
+                  </AuthField>
+                  <AuthField id="register-country" label="Pays de résidence" icon={<Globe size={17} />}>
+                    <select id="register-country" value={country} onChange={(event) => setCountry(event.target.value)}>
+                      <option>Cameroun</option>
+                      <option>Côte d’Ivoire</option>
+                      <option>Sénégal</option>
+                      <option>France</option>
+                      <option>Autre</option>
+                    </select>
+                  </AuthField>
+                </div>
+              ) : (
+                <div className="auth-step-content" key="security">
+                  <AuthField id="register-password" label="Mot de passe" icon={<LockKeyhole size={17} />}>
+                    <input id="register-password" autoComplete="new-password" required minLength={8} type={showPassword ? 'text' : 'password'} value={password} onChange={(event) => { setPassword(event.target.value); setError('') }} placeholder="8 caractères minimum" />
+                    <button className="auth-password-toggle" type="button" onClick={() => setShowPassword((current) => !current)} aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button>
+                  </AuthField>
+                  <AuthField id="register-confirm-password" label="Confirmer le mot de passe" icon={<LockKeyhole size={17} />}>
+                    <input id="register-confirm-password" autoComplete="new-password" required minLength={8} type={showConfirmPassword ? 'text' : 'password'} value={confirmPassword} onChange={(event) => { setConfirmPassword(event.target.value); setError('') }} placeholder="Confirmez votre mot de passe" />
+                    <button className="auth-password-toggle" type="button" onClick={() => setShowConfirmPassword((current) => !current)} aria-label={showConfirmPassword ? 'Masquer la confirmation' : 'Afficher la confirmation'}>{showConfirmPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button>
+                  </AuthField>
+                  <label className="auth-terms"><input required type="checkbox" /> <span>J’accepte les conditions d’utilisation et la politique de confidentialité.</span></label>
+                  {error && <p className="auth-error" role="alert">{error}</p>}
+                </div>
+              )}
+              {registerStep === 1 ? (
+                <button className="auth-submit" type="submit">Continuer <ArrowRight size={18} /></button>
+              ) : (
+                <div className="auth-form-actions">
+                  <button className="auth-secondary-button" type="button" onClick={() => { setRegisterStep(1); setError('') }}><ArrowLeft size={17} /> Retour</button>
+                  <button className="auth-submit" type="submit">Créer mon compte <UserRoundPlus size={18} /></button>
+                </div>
+              )}
+            </form>
+            <p className="auth-demo-note"><BadgeCheck size={15} /> Mode démo : vos informations restent sur cet appareil.</p>
+            <p className="auth-switch">Déjà un compte ? <button type="button" onClick={() => onSwitch('auth')}>Se connecter</button></p>
+          </div>
+        ) : (
+          <div className="auth-card auth-login-card">
+            <div className="auth-card-heading">
+              <div className="auth-icon"><LockKeyhole size={23} /></div>
+              <p className="auth-kicker">ESPACE CLIENT</p>
+              <h1>Connexion</h1>
+              <p>Accédez à votre compte ReseAcess Mobile</p>
+            </div>
+            <form className="auth-form" onSubmit={submit}>
+              <AuthField id="login-email" label="Adresse e-mail" icon={<Mail size={17} />}>
+                <input id="login-email" autoFocus autoComplete="email" required type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="vous@exemple.com" />
+              </AuthField>
+              <AuthField id="login-password" label="Mot de passe" icon={<LockKeyhole size={17} />}>
+                <input id="login-password" autoComplete="current-password" required minLength={8} type={showPassword ? 'text' : 'password'} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Votre mot de passe" />
+                <button className="auth-password-toggle" type="button" onClick={() => setShowPassword((current) => !current)} aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button>
+              </AuthField>
+              <button className="auth-forgot" type="button" onClick={() => setForgotMessage('La réinitialisation n’est pas disponible en mode démo.')}>Mot de passe oublié ?</button>
+              {forgotMessage && <p className="auth-help-note" role="status">{forgotMessage}</p>}
+              <button className="auth-submit" type="submit">Se connecter <ArrowRight size={18} /></button>
+            </form>
+            <p className="auth-demo-note"><BadgeCheck size={15} /> Connexion de démonstration — aucun mot de passe n’est stocké.</p>
+            <p className="auth-switch">Vous n’avez pas de compte ? <button type="button" onClick={() => onSwitch('register')}>Créer un compte</button></p>
+          </div>
+        )}
+      </section>
+    </div>
+  )
+}
+
+function AuthField({ id, label, icon, children }) {
+  return (
+    <div className="auth-field">
+      <label htmlFor={id}>{label} <strong>*</strong></label>
+      <div className="auth-input-wrap">
+        {icon}
+        {children}
+      </div>
+    </div>
   )
 }
 
