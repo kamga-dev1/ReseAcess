@@ -9,6 +9,12 @@ npm install
 npm run dev
 ```
 
+## Déploiement GitHub Pages
+
+Chaque push sur `main` lance le build et déploie le site sur GitHub Pages. Dans les paramètres du dépôt, choisir **Settings > Pages > Build and deployment > Source: GitHub Actions**.
+
+URL du site : https://kamga-dev1.github.io/ReseAcess/
+
 ## Parcours disponibles
 
 - Catalogue avec recherche, filtres, tri et favoris.
