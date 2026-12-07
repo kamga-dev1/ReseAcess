@@ -170,8 +170,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .footer-bottom { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 14px; border-top: 1px solid rgba(255,255,255,.12); color: #87958d; font-size: 9px; }
 .footer-bottom button { border: 0; padding: 5px 0; color: #aeb8b2; background: none; font-size: 9px; }
 .footer-bottom button:hover { color: #e0eb9c; }
-.demo-label { display: inline-flex; align-items: center; padding: 5px 8px; border-radius: 3px; color: #526448; background: #eef4d9; font-size: 9px; font-weight: 700; white-space: nowrap; }
-
 .modal-backdrop { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; padding: 22px; overflow-y: auto; background: rgba(10,20,16,.63); backdrop-filter: blur(5px); }
 .dialog-modal, .vehicle-detail-modal { position: relative; width: min(100%, 520px); max-height: min(90vh, 850px); overflow-y: auto; border-radius: 7px; background: #fff; box-shadow: 0 25px 100px rgba(0,0,0,.24); }
 .dialog-modal { padding: 34px; }
@@ -187,8 +185,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .form-field input, .form-field select, .form-field textarea { width: 100%; min-height: 42px; padding: 10px 11px; border: 1px solid #e1e6e2; border-radius: 3px; outline: 0; color: #26342d; background: #fff; font-size: 11px; font-weight: 400; resize: vertical; }
 .form-field input:focus, .form-field select:focus, .form-field textarea:focus { border-color: #78ae98; }
 .form-field input::placeholder, .form-field textarea::placeholder { color: #a3ada7; }
-.form-notice, .demo-banner { display: flex; align-items: flex-start; gap: 9px; padding: 11px; border-radius: 3px; color: #536759; background: #f0f5ef; font-size: 10px; line-height: 1.55; }
-.form-notice svg, .demo-banner svg { flex: 0 0 auto; color: #5f9274; }
+.form-notice { display: flex; align-items: flex-start; gap: 9px; padding: 11px; border-radius: 3px; color: #536759; background: #f0f5ef; font-size: 10px; line-height: 1.55; }
+.form-notice svg { flex: 0 0 auto; color: #5f9274; }
 .form-submit { width: 100%; margin-top: 2px; }
 .form-legal { margin: -4px 0 0; color: #8c9791; text-align: center; font-size: 9px; line-height: 1.5; }
 .form-error { margin: -3px 0 0; color: #b34747; font-size: 10px; }
@@ -347,7 +345,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .assurance-note { grid-column: 2; }
   .footer-main { grid-template-columns: 1fr 1fr; gap: 32px 20px; padding-top: 39px; padding-bottom: 34px; }
   .footer-bottom { flex-wrap: wrap; padding-top: 12px; padding-bottom: 12px; }
-  .footer-bottom .demo-label { margin-left: auto; }
   .vehicle-detail-modal { width: min(100%, 550px); grid-template-columns: 1fr; }
   .detail-image { min-height: 250px; max-height: 290px; }
   .detail-content { padding: 27px 24px 23px; }
@@ -406,7 +403,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .footer-main { gap: 28px 14px; }
   .footer-note { grid-column: 1 / -1; }
   .footer-bottom { font-size: 8px; }
-  .footer-bottom .demo-label { margin-left: 0; }
   .footer-bottom button { margin-left: auto; font-size: 8px; }
   .dialog-modal { padding: 27px 20px 22px; }
   .dialog-heading h2 { font-size: 22px; }
@@ -419,7 +415,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .detail-price { font-size: 21px; }
   .admin-heading { flex-direction: column; align-items: flex-start; }
   .admin-heading-actions { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; }
-  .admin-heading .demo-label { font-size: 8px; }
   .admin-panel-heading { flex-direction: column; }
   .admin-panel-heading .button { align-self: flex-start; }
 }
@@ -2709,27 +2704,6 @@ body {
   color: #99c9ff;
 }
 
-.auth-demo-note {
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 7px;
-  margin: 19px 0 0;
-  color: #a9bdd9;
-  font-size: 10px;
-  line-height: 1.5;
-  text-align: center;
-}
-
-.auth-register-card .auth-demo-note {
-  color: #7184a0;
-}
-
-.auth-demo-note svg {
-  flex: 0 0 auto;
-  color: #3f9cff;
-}
-
 .auth-switch {
   margin: 16px 0 0;
   color: #d1dced;
@@ -2891,8 +2865,4 @@ body {
     grid-template-columns: 1fr;
   }
 
-  .auth-demo-note {
-    margin-top: 14px;
-    font-size: 9px;
-  }
 }

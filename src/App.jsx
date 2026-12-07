@@ -79,6 +79,13 @@ const statusNames = {
 const euro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
 const cfa = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
 const currentYear = new Date().getFullYear()
+const siteTitle = 'ReseAcess Mobile — Importation automobile Europe–Afrique'
+
+function getAuthPageFromLocation() {
+  const page = new URLSearchParams(window.location.search).get('page')
+  return page === 'connexion' || page === 'inscription' ? page : null
+}
+
 const storage = {
   read(key, fallback) {
     try {
@@ -105,6 +112,7 @@ function App() {
   const [user, setUser] = useState(() => storage.read('reseacess-user', null))
   const [selectedVehicle, setSelectedVehicle] = useState(null)
   const [dialog, setDialog] = useState('')
+  const [authPage, setAuthPage] = useState(getAuthPageFromLocation)
   const [search, setSearch] = useState('')
   const [brandFilter, setBrandFilter] = useState('Toutes les marques')
   const [yearFilter, setYearFilter] = useState('Toutes les années')
@@ -122,6 +130,21 @@ function App() {
   useEffect(() => storage.write('reseacess-orders', orders), [orders])
   useEffect(() => storage.write('reseacess-favorites', favorites), [favorites])
   useEffect(() => storage.write('reseacess-user', user), [user])
+  useEffect(() => {
+    function syncAuthPage() {
+      setAuthPage(getAuthPageFromLocation())
+    }
+
+    window.addEventListener('popstate', syncAuthPage)
+    return () => window.removeEventListener('popstate', syncAuthPage)
+  }, [])
+  useEffect(() => {
+    document.title = authPage === 'connexion'
+      ? 'Connexion | ReseAcess Mobile'
+      : authPage === 'inscription'
+        ? 'Inscription | ReseAcess Mobile'
+        : siteTitle
+  }, [authPage])
   useEffect(() => {
     if (!toast) return undefined
     const timer = window.setTimeout(() => setToast(''), 3600)
@@ -173,6 +196,16 @@ function App() {
     setToast(message)
   }
 
+  function navigateAuthPage(page, replace = false) {
+    const url = new URL(window.location.href)
+    if (page) url.searchParams.set('page', page)
+    else url.searchParams.delete('page')
+    url.hash = ''
+    window.history[replace ? 'replaceState' : 'pushState']({}, '', `${url.pathname}${url.search}${url.hash}`)
+    setAuthPage(page)
+    setMobileMenu(false)
+  }
+
   function toggleFavorite(id) {
     setFavorites((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])
   }
@@ -211,13 +244,25 @@ function App() {
       ...(formData.phone ? { phone: formData.phone, country: formData.country } : {}),
     }
     setUser(nextUser)
-    setDialog('')
+    navigateAuthPage(null, true)
     notify(`Bienvenue ${nextUser.name} !`)
   }
 
   function updateOrderStatus(orderNumber, status) {
     setOrders((current) => current.map((order) => order.orderNumber === orderNumber ? { ...order, status } : order))
     notify(`Commande ${orderNumber} mise à jour.`)
+  }
+
+  if (authPage) {
+    return (
+      <AuthPage
+        key={authPage}
+        mode={authPage === 'inscription' ? 'register' : 'auth'}
+        onClose={() => navigateAuthPage(null, true)}
+        onSwitch={(mode) => navigateAuthPage(mode === 'register' ? 'inscription' : 'connexion')}
+        onSubmit={signIn}
+      />
+    )
   }
 
   return (
@@ -238,7 +283,7 @@ function App() {
             <a className={activeSection === 'engagement' ? 'active' : ''} aria-current={activeSection === 'engagement' ? 'page' : undefined} href="#engagement" onClick={() => setMobileMenu(false)}><UserRound size={15} /> À propos</a>
             <button onClick={() => { setMobileMenu(false); setDialog('tracking') }}><MapPin size={15} /> Suivi de commande</button>
             <a className={activeSection === 'contact' ? 'active' : ''} aria-current={activeSection === 'contact' ? 'page' : undefined} href="#contact" onClick={() => setMobileMenu(false)}><Headphones size={15} /> Contact</a>
-            <button className="mobile-register" onClick={() => { setMobileMenu(false); setDialog('register') }}><UserRound size={15} /> Créer un compte</button>
+            <button className="mobile-register" onClick={() => navigateAuthPage('inscription')}><UserRound size={15} /> Créer un compte</button>
           </nav>
           <div className="header-actions">
             <button className="country-button" aria-label="Langue : français" title="Français">
@@ -251,9 +296,9 @@ function App() {
                 <ChevronDown size={15} />
               </button>
             ) : (
-              <button className="sign-in-button" onClick={() => setDialog('auth')}><UserRound size={17} /> Connexion</button>
+              <button className="sign-in-button" onClick={() => navigateAuthPage('connexion')}><UserRound size={17} /> Connexion</button>
             )}
-            <button className="header-cta" onClick={() => user ? setDialog('account') : setDialog('register')}><UserRound size={15} /> Créer un compte</button>
+            <button className="header-cta" onClick={() => user ? setDialog('account') : navigateAuthPage('inscription')}><UserRound size={15} /> Créer un compte</button>
           </div>
         </div>
       </header>
@@ -373,7 +418,7 @@ function App() {
           <div className="footer-column"><h3>Parlons de votre projet</h3><a href="mailto:contact@reseacess.com">contact@reseacess.com</a><a href="https://wa.me/" target="_blank" rel="noreferrer">Nous écrire sur WhatsApp</a><span>Douala, Cameroun</span></div>
           <div className="footer-note"><ShieldCheck size={20} /><span>Le paiement du véhicule est effectué directement auprès du fournisseur.</span></div>
         </div>
-        <div className="footer-bottom page-container"><span>© 2026 ReseAcess Mobile. Tous droits réservés.</span><span className="demo-label">MVP · mode démonstration</span><button onClick={() => setDialog('admin-login')}>Accès administration</button></div>
+        <div className="footer-bottom page-container"><span>© 2026 ReseAcess Mobile. Tous droits réservés.</span><button onClick={() => setDialog('admin-login')}>Accès administration</button></div>
       </footer>
 
       {selectedVehicle && !dialog && (
@@ -386,7 +431,6 @@ function App() {
         />
       )}
       {dialog === 'order' && selectedVehicle && <OrderDialog vehicle={selectedVehicle} onClose={() => setDialog('')} onSubmit={placeOrder} />}
-      {(dialog === 'auth' || dialog === 'register') && <AuthPage key={dialog} mode={dialog} onClose={() => setDialog('')} onSwitch={setDialog} onSubmit={signIn} />}
       {dialog === 'tracking' && <TrackingDialog orders={orders} onClose={() => setDialog('')} />}
       {dialog === 'account' && <AccountDialog user={user} orders={orders} onClose={() => setDialog('')} onLogout={() => { setUser(null); setDialog(''); notify('Vous êtes déconnecté.') }} />}
       {dialog === 'admin-login' && <AdminLoginDialog onClose={() => setDialog('')} onEnter={() => { setUser({ name: 'Administrateur', email: 'admin@reseacess.local', role: 'admin' }); setDialog(''); setAdminView(true) }} />}
@@ -505,7 +549,7 @@ function AuthPage({ mode, onClose, onSwitch, onSubmit }) {
   }
 
   return (
-    <div className={`auth-page ${isRegister ? 'auth-page-register' : 'auth-page-login'}`} role="dialog" aria-modal="true" aria-label={isRegister ? 'Inscription client' : 'Connexion client'}>
+    <main className={`auth-page ${isRegister ? 'auth-page-register' : 'auth-page-login'}`}>
       <section className="auth-visual">
         <img className="auth-visual-image" src="https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=1600&q=85" alt="" />
         <div className="auth-visual-shade" />
@@ -602,7 +646,6 @@ function AuthPage({ mode, onClose, onSwitch, onSubmit }) {
                 </div>
               )}
             </form>
-            <p className="auth-demo-note"><BadgeCheck size={15} /> Mode démo : vos informations restent sur cet appareil.</p>
             <p className="auth-switch">Déjà un compte ? <button type="button" onClick={() => onSwitch('auth')}>Se connecter</button></p>
           </div>
         ) : (
@@ -621,16 +664,15 @@ function AuthPage({ mode, onClose, onSwitch, onSubmit }) {
                 <input id="login-password" autoComplete="current-password" required minLength={8} type={showPassword ? 'text' : 'password'} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Votre mot de passe" />
                 <button className="auth-password-toggle" type="button" onClick={() => setShowPassword((current) => !current)} aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button>
               </AuthField>
-              <button className="auth-forgot" type="button" onClick={() => setForgotMessage('La réinitialisation n’est pas disponible en mode démo.')}>Mot de passe oublié ?</button>
+              <button className="auth-forgot" type="button" onClick={() => setForgotMessage('Contactez contact@reseacess.com pour réinitialiser votre mot de passe.')}>Mot de passe oublié ?</button>
               {forgotMessage && <p className="auth-help-note" role="status">{forgotMessage}</p>}
               <button className="auth-submit" type="submit">Se connecter <ArrowRight size={18} /></button>
             </form>
-            <p className="auth-demo-note"><BadgeCheck size={15} /> Connexion de démonstration — aucun mot de passe n’est stocké.</p>
             <p className="auth-switch">Vous n’avez pas de compte ? <button type="button" onClick={() => onSwitch('register')}>Créer un compte</button></p>
           </div>
         )}
       </section>
-    </div>
+    </main>
   )
 }
 
@@ -728,8 +770,8 @@ function AccountDialog({ user, orders, onClose, onLogout }) {
 
 function AdminLoginDialog({ onClose, onEnter }) {
   return (
-    <Modal onClose={onClose} title="Espace administration" subtitle="Accès de démonstration au tableau de bord opérationnel.">
-      <div className="dialog-form"><div className="demo-banner"><ShieldCheck size={17} /> Mode démo uniquement. Les données restent dans ce navigateur.</div><button className="button button-primary form-submit" onClick={onEnter}>Ouvrir le tableau de bord <ArrowRight size={17} /></button><p className="form-legal">L’accès réel devra être protégé par une authentification sécurisée côté serveur.</p></div>
+    <Modal onClose={onClose} title="Espace administration" subtitle="Gérez le catalogue des véhicules et suivez les demandes.">
+      <div className="dialog-form"><button className="button button-primary form-submit" onClick={onEnter}>Ouvrir le tableau de bord <ArrowRight size={17} /></button><p className="form-legal">L’accès à cet espace doit être protégé par une authentification sécurisée.</p></div>
     </Modal>
   )
 }
@@ -742,7 +784,7 @@ function VehicleDialog({ onClose, onSubmit }) {
     if (!form.brand.trim() || !form.model.trim() || Number(form.price) <= 0) return
     onSubmit({ ...form, year: Number(form.year), mileage: Number(form.mileage) || 0, price: Number(form.price), image: form.image || 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1200&q=85' })
   }
-  return <Modal onClose={onClose} title="Ajouter un véhicule" subtitle="Les informations saisies seront visibles dans le catalogue de démonstration."><form className="dialog-form" onSubmit={submit}><div className="form-grid"><Field label="Marque"><input required value={form.brand} onChange={(e) => update('brand', e.target.value)} /></Field><Field label="Modèle"><input required value={form.model} onChange={(e) => update('model', e.target.value)} /></Field><Field label="Année"><input type="number" value={form.year} onChange={(e) => update('year', e.target.value)} /></Field><Field label="Kilométrage"><input type="number" value={form.mileage} onChange={(e) => update('mileage', e.target.value)} /></Field><Field label="Prix en EUR"><input required type="number" min="1" value={form.price} onChange={(e) => update('price', e.target.value)} /></Field><Field label="Carburant"><select value={form.fuel} onChange={(e) => update('fuel', e.target.value)}><option>Diesel</option><option>Essence</option><option>Hybride</option><option>Électrique</option></select></Field></div><Field label="URL de la photo"><input type="url" value={form.image} onChange={(e) => update('image', e.target.value)} placeholder="https://…" /></Field><button className="button button-primary form-submit" type="submit">Ajouter au catalogue <ArrowRight size={17} /></button></form></Modal>
+  return <Modal onClose={onClose} title="Ajouter un véhicule" subtitle="Les informations saisies seront ajoutées au catalogue."><form className="dialog-form" onSubmit={submit}><div className="form-grid"><Field label="Marque"><input required value={form.brand} onChange={(e) => update('brand', e.target.value)} /></Field><Field label="Modèle"><input required value={form.model} onChange={(e) => update('model', e.target.value)} /></Field><Field label="Année"><input type="number" value={form.year} onChange={(e) => update('year', e.target.value)} /></Field><Field label="Kilométrage"><input type="number" value={form.mileage} onChange={(e) => update('mileage', e.target.value)} /></Field><Field label="Prix en EUR"><input required type="number" min="1" value={form.price} onChange={(e) => update('price', e.target.value)} /></Field><Field label="Carburant"><select value={form.fuel} onChange={(e) => update('fuel', e.target.value)}><option>Diesel</option><option>Essence</option><option>Hybride</option><option>Électrique</option></select></Field></div><Field label="URL de la photo"><input type="url" value={form.image} onChange={(e) => update('image', e.target.value)} placeholder="https://…" /></Field><button className="button button-primary form-submit" type="submit">Ajouter au catalogue <ArrowRight size={17} /></button></form></Modal>
 }
 
 function AdminDashboard({ orders, vehicles, updateOrderStatus, onBack, onAddVehicle }) {
@@ -750,13 +792,13 @@ function AdminDashboard({ orders, vehicles, updateOrderStatus, onBack, onAddVehi
   const revenue = orders.filter((order) => order.status === 'PAIEMENT_CONFIRME' || order.status === 'VEHICULE_ACHETE' || order.status === 'LIVRE').reduce((total, order) => total + Number(order.price || 0), 0)
   return (
     <main className="admin-page page-container">
-      <div className="admin-heading"><div><div className="eyebrow"><span /> ESPACE ADMINISTRATEUR</div><h1>Vue d’ensemble</h1><p>Suivez les opérations et les demandes de vos clients.</p></div><div className="admin-heading-actions"><span className="demo-label">Mode démonstration</span><button className="button button-outline" onClick={onBack}><ArrowLeft size={16} /> Retour au site</button></div></div>
+      <div className="admin-heading"><div><div className="eyebrow"><span /> ESPACE ADMINISTRATEUR</div><h1>Vue d’ensemble</h1><p>Suivez les opérations et les demandes de vos clients.</p></div><div className="admin-heading-actions"><button className="button button-outline" onClick={onBack}><ArrowLeft size={16} /> Retour au site</button></div></div>
       <div className="admin-metrics"><Metric icon={<Truck size={18} />} label="Véhicules au catalogue" value={vehicles.length} /><Metric icon={<Clock3 size={18} />} label="Demandes actives" value={activeOrders.length} /><Metric icon={<UserRound size={18} />} label="Demandes reçues" value={orders.length} /><Metric icon={<Euro size={18} />} label="Valeur confirmée" value={euro.format(revenue)} /></div>
       <section className="admin-panel"><div className="admin-panel-heading"><div><h2>Demandes de commande</h2><p>Les paiements sont effectués directement au fournisseur.</p></div></div>
         {orders.length ? <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Référence</th><th>Client</th><th>Véhicule</th><th>Destination</th><th>Prix véhicule</th><th>Statut</th></tr></thead><tbody>{orders.map((order) => <tr key={order.orderNumber}><td><strong>{order.orderNumber}</strong><small>{new Date(order.date).toLocaleDateString('fr-FR')}</small></td><td>{order.name}<small>{order.email}</small></td><td>{order.vehicle}</td><td>{order.city ? `${order.city}, ` : ''}{order.country}</td><td>{euro.format(Number(order.price))}</td><td><select value={order.status} onChange={(event) => updateOrderStatus(order.orderNumber, event.target.value)} aria-label={`Statut ${order.orderNumber}`}>{orderStatuses.map((status) => <option key={status} value={status}>{statusNames[status]}</option>)}</select></td></tr>)}</tbody></table></div> : <div className="admin-empty">Aucune demande reçue pour le moment.</div>}
       </section>
-      <section className="admin-panel inventory-panel"><div className="admin-panel-heading"><div><h2>Catalogue véhicules</h2><p>{vehicles.length} véhicules publiés en mode démonstration.</p></div><button className="button button-primary" onClick={onAddVehicle}>Ajouter un véhicule <ArrowRight size={16} /></button></div><div className="inventory-list">{vehicles.slice(0, 5).map((vehicle) => <div className="inventory-item" key={vehicle.id}><img src={vehicle.image} alt="" /><div><strong>{vehicle.brand} {vehicle.model}</strong><small>{vehicle.id} · {vehicle.year} · {vehicle.city}</small></div><span>{euro.format(vehicle.price)}</span></div>)}</div></section>
-      <div className="admin-disclaimer"><ShieldCheck size={17} /> Cette démonstration utilise le stockage local du navigateur. Les comptes, paiements et opérations réels nécessitent le backend sécurisé prévu dans le cahier des charges.</div>
+      <section className="admin-panel inventory-panel"><div className="admin-panel-heading"><div><h2>Catalogue véhicules</h2><p>{vehicles.length} véhicules au catalogue.</p></div><button className="button button-primary" onClick={onAddVehicle}>Ajouter un véhicule <ArrowRight size={16} /></button></div><div className="inventory-list">{vehicles.slice(0, 5).map((vehicle) => <div className="inventory-item" key={vehicle.id}><img src={vehicle.image} alt="" /><div><strong>{vehicle.brand} {vehicle.model}</strong><small>{vehicle.id} · {vehicle.year} · {vehicle.city}</small></div><span>{euro.format(vehicle.price)}</span></div>)}</div></section>
+      <div className="admin-disclaimer"><ShieldCheck size={17} /> Les modifications sont enregistrées dans ce navigateur. Les comptes et paiements nécessitent une connexion au backend sécurisé.</div>
     </main>
   )
 }
