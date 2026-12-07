@@ -45,10 +45,13 @@ public class PurchaseOrderRepository {
 
     public Optional<OrderResponse> findForTracking(String orderNumber, String email) {
         List<OrderResponse> matches = jdbcTemplate.query("""
-                SELECT order_number, vehicle_id, vehicle_label, vehicle_price, status,
-                       created_at, destination_city, destination_country
+                SELECT purchase_orders.order_number, purchase_orders.vehicle_id,
+                       purchase_orders.vehicle_label, vehicles.image_url AS vehicle_image,
+                       purchase_orders.vehicle_price, purchase_orders.status, purchase_orders.created_at,
+                       purchase_orders.destination_city, purchase_orders.destination_country
                 FROM purchase_orders
-                WHERE order_number = ? AND LOWER(customer_email) = LOWER(?)
+                JOIN vehicles ON vehicles.id = purchase_orders.vehicle_id
+                WHERE purchase_orders.order_number = ? AND LOWER(purchase_orders.customer_email) = LOWER(?)
                 """,
                 this::mapOrder,
                 orderNumber,
@@ -59,11 +62,14 @@ public class PurchaseOrderRepository {
 
     public List<OrderResponse> findForCustomer(String email) {
         return jdbcTemplate.query("""
-                SELECT order_number, vehicle_id, vehicle_label, vehicle_price, status,
-                       created_at, destination_city, destination_country
+                SELECT purchase_orders.order_number, purchase_orders.vehicle_id,
+                       purchase_orders.vehicle_label, vehicles.image_url AS vehicle_image,
+                       purchase_orders.vehicle_price, purchase_orders.status, purchase_orders.created_at,
+                       purchase_orders.destination_city, purchase_orders.destination_country
                 FROM purchase_orders
-                WHERE LOWER(customer_email) = LOWER(?)
-                ORDER BY created_at DESC
+                JOIN vehicles ON vehicles.id = purchase_orders.vehicle_id
+                WHERE LOWER(purchase_orders.customer_email) = LOWER(?)
+                ORDER BY purchase_orders.created_at DESC
                 """,
                 this::mapOrder,
                 email.trim()
@@ -108,6 +114,7 @@ public class PurchaseOrderRepository {
                 resultSet.getString("order_number"),
                 resultSet.getString("vehicle_id"),
                 resultSet.getString("vehicle_label"),
+                resultSet.getString("vehicle_image"),
                 resultSet.getBigDecimal("vehicle_price"),
                 OrderStatus.valueOf(resultSet.getString("status")),
                 resultSet.getTimestamp("created_at").toInstant(),

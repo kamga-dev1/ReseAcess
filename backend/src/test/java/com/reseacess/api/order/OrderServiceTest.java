@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -49,10 +50,10 @@ class OrderServiceTest {
         Vehicle vehicle = new Vehicle(
                 "RA-2041", "BMW", "X5 xDrive30d", 2020, 68400, "Diesel", "Automatique",
                 new BigDecimal("34900.00"), "Varsovie, Pologne", "https://example.com/car.jpg",
-                "Sélection", "Noir", "3.0 L", true, "Description"
+                "Sélection", "Noir", "3.0 L", true, "Description", List.of("https://example.com/car.jpg")
         );
         OrderResponse expected = new OrderResponse(
-                "RA-123456789ABC", vehicle.id(), "BMW X5 xDrive30d", vehicle.price(),
+                "RA-123456789ABC", vehicle.id(), "BMW X5 xDrive30d", vehicle.image(), vehicle.price(),
                 OrderStatus.DEMANDE_INITIALE, Instant.parse("2026-01-01T00:00:00Z"),
                 request.city(), request.country()
         );

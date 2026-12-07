@@ -27,14 +27,14 @@ Dans PowerShell, depuis la racine du dépôt, lancer le script ci-dessous. Il de
 
 Le backend enregistre les inscriptions clients et leurs mots de passe hachés. Le compte admin/fournisseur est provisionné depuis les identifiants saisis dans le script; le formulaire public ne peut pas attribuer ce rôle. Les routes de gestion des véhicules et commandes exigent un jeton de connexion admin.
 
-L’API écoute sur `http://localhost:8080`. `GET /api/health` vérifie MySQL. Le frontend de développement utilise le proxy Vite `/api`; pour un frontend déployé séparément, définir `VITE_API_BASE_URL` avec l’adresse HTTPS de l’API et `CORS_ALLOWED_ORIGINS` avec l’origine du site.
+L’API écoute sur `http://localhost:8080`. `GET /api/health` vérifie MySQL. Jusqu’à 5 photos de véhicules JPG/PNG (5 Mo maximum chacune) sont stockées dans `backend/uploads/`; le dossier est ignoré par Git. Pour un hébergement, configurez `UPLOAD_DIRECTORY` sur un volume persistant. Le frontend de développement utilise le proxy Vite `/api` et `/uploads`; pour un frontend déployé séparément, définir `VITE_API_BASE_URL` avec l’adresse HTTPS de l’API et `CORS_ALLOWED_ORIGINS` avec l’origine du site.
 
 ## Parcours disponibles
 
 - Catalogue avec recherche, filtres, tri et favoris.
 - Fiche véhicule, estimation indicative en FCFA et demande de commande.
 - Inscription client, connexion et consultation des demandes stockées dans MySQL.
-- Espace Admin / fournisseur protégé, gestion des commandes et ajout de véhicules.
+- Espace Admin / fournisseur protégé, gestion des commandes et ajout de véhicules avec jusqu’à 5 photos téléversées et une galerie client.
 - Les favoris sont conservés dans le navigateur; les véhicules, comptes et commandes sont stockés dans MySQL.
 
 ## Limites de cette version

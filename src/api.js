@@ -14,13 +14,14 @@ async function request(path, options = {}) {
   const { auth = true, ...fetchOptions } = options
   const headers = new Headers(fetchOptions.headers || {})
   const token = sessionStorage.getItem(TOKEN_KEY)
+  const isFormData = typeof FormData !== 'undefined' && fetchOptions.body instanceof FormData
   if (auth && token) headers.set('Authorization', `Bearer ${token}`)
-  if (fetchOptions.body !== undefined) headers.set('Content-Type', 'application/json')
+  if (fetchOptions.body !== undefined && !isFormData) headers.set('Content-Type', 'application/json')
 
   const response = await fetch(`${API_BASE_URL}/api${path}`, {
     ...fetchOptions,
     headers,
-    body: fetchOptions.body === undefined ? undefined : JSON.stringify(fetchOptions.body),
+    body: fetchOptions.body === undefined || isFormData ? fetchOptions.body : JSON.stringify(fetchOptions.body),
   })
 
   if (response.status === 204) return null
@@ -36,6 +37,24 @@ async function request(path, options = {}) {
     )
   }
   return payload
+}
+
+function resolveImagePath(image) {
+  if (!image || /^(https?:|data:|blob:)/i.test(image)) return image
+  return `${API_BASE_URL}${image.startsWith('/') ? '' : '/'}${image}`
+}
+
+function resolveVehicleImages(vehicle) {
+  const images = vehicle.images?.length ? vehicle.images : [vehicle.image]
+  return {
+    ...vehicle,
+    image: resolveImagePath(vehicle.image || images[0]),
+    images: images.map(resolveImagePath),
+  }
+}
+
+function resolveOrderImage(order) {
+  return { ...order, image: resolveImagePath(order.image) }
 }
 
 function storeSession(response) {
@@ -77,21 +96,31 @@ export const api = {
     },
   },
   vehicles: {
-    list: () => request('/vehicles', { auth: false }),
+    list: async () => (await request('/vehicles', { auth: false })).map(resolveVehicleImages),
   },
   orders: {
-    create: (order) => request('/orders', { method: 'POST', body: order, auth: false }),
-    track: (reference, email) => request(`/orders/${encodeURIComponent(reference)}?email=${encodeURIComponent(email)}`, { auth: false }),
+    create: async (order) => resolveOrderImage(await request('/orders', { method: 'POST', body: order, auth: false })),
+    track: async (reference, email) => resolveOrderImage(await request(`/orders/${encodeURIComponent(reference)}?email=${encodeURIComponent(email)}`, { auth: false })),
   },
   customer: {
-    orders: () => request('/customer/orders'),
+    orders: async () => (await request('/customer/orders')).map(resolveOrderImage),
   },
   admin: {
     orders: () => request('/admin/orders'),
+    uploadVehicleImages: async (files) => {
+      const images = []
+      for (const file of files) {
+        const body = new FormData()
+        body.append('file', file)
+        const response = await request('/admin/vehicles/images', { method: 'POST', body })
+        images.push(response.image)
+      }
+      return images
+    },
     updateOrderStatus: (orderNumber, status) => request(`/admin/orders/${encodeURIComponent(orderNumber)}/status`, {
       method: 'PATCH',
       body: { status },
     }),
-    createVehicle: (vehicle) => request('/admin/vehicles', { method: 'POST', body: vehicle }),
+    createVehicle: async (vehicle) => resolveVehicleImages(await request('/admin/vehicles', { method: 'POST', body: vehicle })),
   },
 }

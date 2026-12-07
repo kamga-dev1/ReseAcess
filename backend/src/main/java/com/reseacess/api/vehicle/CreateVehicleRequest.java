@@ -1,6 +1,7 @@
 package com.reseacess.api.vehicle;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -19,10 +20,14 @@ public record CreateVehicleRequest(
         @NotNull @DecimalMin("1.00") BigDecimal price,
         @NotBlank @Size(max = 120) String city,
         @NotBlank @Size(max = 2048) String image,
+        @Size(max = 5) List<@NotBlank @Size(max = 2048) String> images,
         @NotBlank @Size(max = 80) String tag,
         @NotBlank @Size(max = 80) String color,
         @NotBlank @Size(max = 40) String engine,
         boolean featured,
         @NotBlank @Size(max = 5000) String description
 ) {
+    public List<String> galleryImages() {
+        return images == null || images.isEmpty() ? List.of(image) : List.copyOf(images);
+    }
 }

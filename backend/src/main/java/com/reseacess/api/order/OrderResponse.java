@@ -7,6 +7,7 @@ public record OrderResponse(
         String orderNumber,
         String vehicleId,
         String vehicle,
+        String image,
         BigDecimal price,
         OrderStatus status,
         Instant date,
