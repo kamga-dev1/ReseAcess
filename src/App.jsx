@@ -107,10 +107,6 @@ function App() {
   const [dialog, setDialog] = useState('')
   const [search, setSearch] = useState('')
   const [brandFilter, setBrandFilter] = useState('Toutes les marques')
-  const [quickBrand, setQuickBrand] = useState('Toutes les marques')
-  const [quickModel, setQuickModel] = useState('Tous les modèles')
-  const [quickYear, setQuickYear] = useState('Toutes les années')
-  const [quickFuel, setQuickFuel] = useState('Tous les carburants')
   const [yearFilter, setYearFilter] = useState('Toutes les années')
   const [fuelFilter, setFuelFilter] = useState('Tous les carburants')
   const [maxPrice, setMaxPrice] = useState('all')
@@ -158,12 +154,6 @@ function App() {
   }, [mobileMenu])
 
   const brands = useMemo(() => ['Toutes les marques', ...new Set(vehicles.map((vehicle) => vehicle.brand))], [vehicles])
-  const models = useMemo(() => [
-    'Tous les modèles',
-    ...new Set(vehicles
-      .filter((vehicle) => quickBrand === 'Toutes les marques' || vehicle.brand === quickBrand)
-      .map((vehicle) => vehicle.model)),
-  ], [vehicles, quickBrand])
   const years = useMemo(() => ['Toutes les années', ...new Set(vehicles.map((vehicle) => String(vehicle.year)))], [vehicles])
   const fuels = useMemo(() => ['Tous les carburants', ...new Set(vehicles.map((vehicle) => vehicle.fuel))], [vehicles])
   const filteredVehicles = useMemo(() => {
@@ -191,17 +181,6 @@ function App() {
     setAdminView(false)
     setMobileMenu(false)
     window.setTimeout(() => document.getElementById('catalogue')?.scrollIntoView({ behavior: 'smooth' }), 0)
-  }
-
-  function applyQuickSearch(event) {
-    event.preventDefault()
-    setBrandFilter(quickBrand)
-    setSearch(quickModel === 'Tous les modèles' ? '' : quickModel)
-    setYearFilter(quickYear)
-    setFuelFilter(quickFuel)
-    setShowFavorites(false)
-    setShowAllVehicles(false)
-    scrollToCatalog()
   }
 
   function openOrder(vehicle) {
@@ -299,14 +278,6 @@ function App() {
                 <div className="hero-trust"><span><ShieldCheck size={16} /> Achat sécurisé et transparent</span><span><CarFront size={16} /> Véhicules d’Europe (Pologne)</span><span><Headphones size={16} /> Accompagnement professionnel</span></div>
               </div>
             </div>
-            <form className="hero-search" onSubmit={applyQuickSearch}>
-              <label><CarFront size={18} /><span>Marque</span><select value={quickBrand} onChange={(event) => { setQuickBrand(event.target.value); setQuickModel('Tous les modèles') }} aria-label="Choisir une marque">{brands.map((brand) => <option key={brand}>{brand}</option>)}</select></label>
-              <label><CarFront size={18} /><span>Modèle</span><select value={quickModel} onChange={(event) => setQuickModel(event.target.value)} aria-label="Choisir un modèle">{models.map((model) => <option key={model}>{model}</option>)}</select></label>
-              <label><CalendarDays size={18} /><span>Année</span><select value={quickYear} onChange={(event) => setQuickYear(event.target.value)} aria-label="Choisir une année">{years.map((year) => <option key={year}>{year}</option>)}</select></label>
-              <label><Euro size={18} /><span>Prix max (€)</span><select value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} aria-label="Choisir le prix maximum"><option value="all">Prix maximum</option><option value="10000">10 000 €</option><option value="20000">20 000 €</option><option value="30000">30 000 €</option><option value="40000">40 000 €</option></select></label>
-              <label><Fuel size={18} /><span>Carburant</span><select value={quickFuel} onChange={(event) => setQuickFuel(event.target.value)} aria-label="Choisir un carburant">{fuels.map((fuel) => <option key={fuel}>{fuel}</option>)}</select></label>
-              <button type="submit" aria-label="Rechercher un véhicule"><Search size={19} /><span>Rechercher</span></button>
-            </form>
           </section>
 
           <section className="trust-strip page-container" aria-label="Nos engagements">
