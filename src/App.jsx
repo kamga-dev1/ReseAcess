@@ -5,52 +5,8 @@ import {
   LockKeyhole, Mail, MapPin, Menu, Phone, Search, ShieldCheck, SlidersHorizontal, Truck,
   Trophy, UserRound, UserRoundPlus, X,
 } from 'lucide-react'
+import { api } from './api'
 import './App.css'
-
-const starterVehicles = [
-  {
-    id: 'RA-2041', brand: 'BMW', model: 'X5 xDrive30d', year: 2020, mileage: 68400,
-    fuel: 'Diesel', transmission: 'Automatique', price: 34900, city: 'Varsovie, Pologne',
-    image: 'https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=1200&q=85',
-    tag: 'Sélection ReseAcess', color: 'Noir métallisé', engine: '3.0 L', featured: true,
-    description: 'Un SUV premium spacieux et polyvalent, soigneusement sélectionné auprès de notre réseau de fournisseurs en Pologne.',
-  },
-  {
-    id: 'RA-2038', brand: 'Mercedes-Benz', model: 'GLC 300 4MATIC', year: 2021, mileage: 42100,
-    fuel: 'Essence', transmission: 'Automatique', price: 32700, city: 'Cracovie, Pologne',
-    image: 'https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?auto=format&fit=crop&w=1200&q=85',
-    tag: 'Faible kilométrage', color: 'Gris graphite', engine: '2.0 L', featured: true,
-    description: 'Confort haut de gamme, transmission intégrale et équipements modernes pour tous vos trajets.',
-  },
-  {
-    id: 'RA-2033', brand: 'Toyota', model: 'Corolla Touring Sports', year: 2020, mileage: 51600,
-    fuel: 'Hybride', transmission: 'Automatique', price: 18600, city: 'Poznań, Pologne',
-    image: 'https://images.unsplash.com/photo-1621007947382-bb3c3994e3fb?auto=format&fit=crop&w=1200&q=85',
-    tag: 'Économique', color: 'Blanc nacré', engine: '1.8 L', featured: true,
-    description: 'Une familiale hybride réputée pour sa fiabilité, son espace généreux et sa consommation maîtrisée.',
-  },
-  {
-    id: 'RA-2029', brand: 'Volkswagen', model: 'Tiguan Life 2.0 TDI', year: 2019, mileage: 73900,
-    fuel: 'Diesel', transmission: 'Automatique', price: 21400, city: 'Łódź, Pologne',
-    image: 'https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=1200&q=85',
-    tag: 'Très bon état', color: 'Bleu nuit', engine: '2.0 L', featured: true,
-    description: 'SUV familial bien entretenu avec un historique disponible et une configuration adaptée aux longs trajets.',
-  },
-  {
-    id: 'RA-2025', brand: 'Audi', model: 'A4 Avant 40 TDI', year: 2021, mileage: 58300,
-    fuel: 'Diesel', transmission: 'Automatique', price: 27900, city: 'Gdańsk, Pologne',
-    image: 'https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?auto=format&fit=crop&w=1200&q=85',
-    tag: 'Nouveau', color: 'Gris clair', engine: '2.0 L', featured: false,
-    description: 'Design élégant, finition soignée et coffre spacieux pour une berline aussi agréable au quotidien.',
-  },
-  {
-    id: 'RA-2022', brand: 'Volvo', model: 'XC60 B4 Momentum', year: 2022, mileage: 38700,
-    fuel: 'Hybride', transmission: 'Automatique', price: 36800, city: 'Varsovie, Pologne',
-    image: 'https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=1200&q=85',
-    tag: 'Récent', color: 'Argent', engine: '2.0 L', featured: false,
-    description: 'Un SUV scandinave confortable et sécurisant, avec une motorisation hybride et une finition premium.',
-  },
-]
 
 const orderStatuses = [
   'DEMANDE_INITIALE', 'EN_ATTENTE_VALIDATION', 'DISPONIBILITE_CONFIRMEE',
@@ -106,10 +62,10 @@ const storage = {
 }
 
 function App() {
-  const [vehicles, setVehicles] = useState(() => storage.read('reseacess-vehicles', starterVehicles))
-  const [orders, setOrders] = useState(() => storage.read('reseacess-orders', []))
+  const [vehicles, setVehicles] = useState([])
+  const [orders, setOrders] = useState([])
   const [favorites, setFavorites] = useState(() => storage.read('reseacess-favorites', []))
-  const [user, setUser] = useState(() => storage.read('reseacess-user', null))
+  const [user, setUser] = useState(null)
   const [selectedVehicle, setSelectedVehicle] = useState(null)
   const [dialog, setDialog] = useState('')
   const [authPage, setAuthPage] = useState(getAuthPageFromLocation)
@@ -126,10 +82,50 @@ function App() {
   const [activeSection, setActiveSection] = useState('accueil')
   const [toast, setToast] = useState('')
 
-  useEffect(() => storage.write('reseacess-vehicles', vehicles), [vehicles])
-  useEffect(() => storage.write('reseacess-orders', orders), [orders])
   useEffect(() => storage.write('reseacess-favorites', favorites), [favorites])
-  useEffect(() => storage.write('reseacess-user', user), [user])
+  useEffect(() => {
+    let active = true
+    api.vehicles.list()
+      .then((catalogue) => { if (active) setVehicles(catalogue) })
+      .catch((error) => {
+        console.error('Impossible de charger le catalogue depuis le serveur.', error)
+        if (active) notify('Le catalogue est momentanément indisponible.')
+      })
+    return () => { active = false }
+  }, [])
+  useEffect(() => {
+    if (!api.auth.hasToken()) return undefined
+    let active = true
+    api.auth.me()
+      .then((currentUser) => {
+        if (!active) return
+        setUser(currentUser)
+        if (currentUser.role === 'ADMIN') setAdminView(true)
+      })
+      .catch((error) => {
+        api.auth.clearSession()
+        if (active && error.status !== 401) {
+          console.error('Impossible de vérifier la session.', error)
+          notify('La session utilisateur n’a pas pu être vérifiée.')
+        }
+      })
+    return () => { active = false }
+  }, [])
+  useEffect(() => {
+    if (!user) return undefined
+    if (user.role === 'ADMIN' && !adminView) return undefined
+    if (user.role === 'CUSTOMER' && dialog !== 'account') return undefined
+
+    let active = true
+    const loadOrders = user.role === 'ADMIN' ? api.admin.orders() : api.customer.orders()
+    loadOrders
+      .then((nextOrders) => { if (active) setOrders(nextOrders) })
+      .catch((error) => {
+        console.error('Impossible de charger les commandes.', error)
+        if (active) notify('Les commandes n’ont pas pu être chargées.')
+      })
+    return () => { active = false }
+  }, [user, adminView, dialog])
   useEffect(() => {
     function syncAuthPage() {
       setAuthPage(getAuthPageFromLocation())
@@ -221,36 +217,53 @@ function App() {
     setDialog('order')
   }
 
-  function placeOrder(formData) {
-    const order = {
-      ...formData,
-      orderNumber: `RA-${Date.now().toString().slice(-6)}`,
-      vehicle: `${selectedVehicle.brand} ${selectedVehicle.model}`,
-      vehicleId: selectedVehicle.id,
-      price: selectedVehicle.price,
-      status: 'DEMANDE_INITIALE',
-      date: new Date().toISOString(),
-    }
-    setOrders((current) => [order, ...current])
+  async function placeOrder(formData) {
+    const order = await api.orders.create({ ...formData, vehicleId: selectedVehicle.id })
     setDialog('')
     setSelectedVehicle(null)
     notify(`Demande ${order.orderNumber} envoyée. Notre équipe vous recontactera.`)
   }
 
-  function signIn(formData) {
-    const nextUser = {
-      name: formData.name,
-      email: formData.email,
-      ...(formData.phone ? { phone: formData.phone, country: formData.country } : {}),
-    }
+  async function signIn(formData) {
+    const nextUser = formData.mode === 'register'
+      ? await api.auth.register(formData)
+      : await api.auth.login({ email: formData.email, password: formData.password })
     setUser(nextUser)
+    if (nextUser.role === 'ADMIN') setAdminView(true)
     navigateAuthPage(null, true)
     notify(`Bienvenue ${nextUser.name} !`)
   }
 
-  function updateOrderStatus(orderNumber, status) {
-    setOrders((current) => current.map((order) => order.orderNumber === orderNumber ? { ...order, status } : order))
-    notify(`Commande ${orderNumber} mise à jour.`)
+  async function updateOrderStatus(orderNumber, status) {
+    try {
+      const updatedOrder = await api.admin.updateOrderStatus(orderNumber, status)
+      setOrders((current) => current.map((order) => order.orderNumber === orderNumber ? updatedOrder : order))
+      notify(`Commande ${orderNumber} mise à jour.`)
+    } catch (error) {
+      console.error('Impossible de mettre à jour le statut de la commande.', error)
+      notify(error.message)
+    }
+  }
+
+  async function createVehicle(vehicle) {
+    try {
+      const createdVehicle = await api.admin.createVehicle(vehicle)
+      setVehicles((current) => [createdVehicle, ...current])
+      setDialog('')
+      notify('Véhicule ajouté au catalogue.')
+    } catch (error) {
+      console.error('Impossible d’ajouter le véhicule.', error)
+      notify(error.message)
+    }
+  }
+
+  function signOut() {
+    api.auth.clearSession()
+    setUser(null)
+    setOrders([])
+    setAdminView(false)
+    setDialog('')
+    notify('Vous êtes déconnecté.')
   }
 
   if (authPage) {
@@ -290,20 +303,20 @@ function App() {
               <span className="french-flag"><i /><i /><i /></span>
             </button>
             {user ? (
-              <button className="account-button" onClick={() => user.role === 'admin' ? setAdminView((current) => !current) : setDialog('account')}>
+              <button className="account-button" onClick={() => user.role === 'ADMIN' ? setAdminView((current) => !current) : setDialog('account')}>
                 <span className="avatar">{user.name?.charAt(0)?.toUpperCase() || 'R'}</span>
-                <span>{user.role === 'admin' ? 'Administration' : 'Mon espace'}</span>
+                <span>{user.role === 'ADMIN' ? 'Administration' : 'Mon espace'}</span>
                 <ChevronDown size={15} />
               </button>
             ) : (
               <button className="sign-in-button" onClick={() => navigateAuthPage('connexion')}><UserRound size={17} /> Connexion</button>
             )}
-            <button className="header-cta" onClick={() => user ? setDialog('account') : navigateAuthPage('inscription')}><UserRound size={15} /> Créer un compte</button>
+            <button className="header-cta" onClick={() => user ? user.role === 'ADMIN' ? setAdminView((current) => !current) : setDialog('account') : navigateAuthPage('inscription')}><UserRound size={15} /> {user ? 'Mon espace' : 'Créer un compte'}</button>
           </div>
         </div>
       </header>
 
-      {adminView && user?.role === 'admin' ? (
+      {adminView && user?.role === 'ADMIN' ? (
         <AdminDashboard
           orders={orders}
           vehicles={vehicles}
@@ -418,7 +431,7 @@ function App() {
           <div className="footer-column"><h3>Parlons de votre projet</h3><a href="mailto:contact@reseacess.com">contact@reseacess.com</a><a href="https://wa.me/" target="_blank" rel="noreferrer">Nous écrire sur WhatsApp</a><span>Douala, Cameroun</span></div>
           <div className="footer-note"><ShieldCheck size={20} /><span>Le paiement du véhicule est effectué directement auprès du fournisseur.</span></div>
         </div>
-        <div className="footer-bottom page-container"><span>© 2026 ReseAcess Mobile. Tous droits réservés.</span><button onClick={() => setDialog('admin-login')}>Accès administration</button></div>
+        <div className="footer-bottom page-container"><span>© 2026 ReseAcess Mobile. Tous droits réservés.</span><button onClick={() => navigateAuthPage('connexion')}>Accès administration</button></div>
       </footer>
 
       {selectedVehicle && !dialog && (
@@ -431,10 +444,9 @@ function App() {
         />
       )}
       {dialog === 'order' && selectedVehicle && <OrderDialog vehicle={selectedVehicle} onClose={() => setDialog('')} onSubmit={placeOrder} />}
-      {dialog === 'tracking' && <TrackingDialog orders={orders} onClose={() => setDialog('')} />}
-      {dialog === 'account' && <AccountDialog user={user} orders={orders} onClose={() => setDialog('')} onLogout={() => { setUser(null); setDialog(''); notify('Vous êtes déconnecté.') }} />}
-      {dialog === 'admin-login' && <AdminLoginDialog onClose={() => setDialog('')} onEnter={() => { setUser({ name: 'Administrateur', email: 'admin@reseacess.local', role: 'admin' }); setDialog(''); setAdminView(true) }} />}
-      {dialog === 'vehicle' && <VehicleDialog onClose={() => setDialog('')} onSubmit={(vehicle) => { setVehicles((current) => [{ ...vehicle, id: `RA-${Date.now().toString().slice(-4)}`, featured: false }, ...current]); setDialog(''); notify('Véhicule ajouté au catalogue.') }} />}
+      {dialog === 'tracking' && <TrackingDialog onClose={() => setDialog('')} />}
+      {dialog === 'account' && <AccountDialog user={user} orders={orders} onClose={() => setDialog('')} onLogout={signOut} />}
+      {dialog === 'vehicle' && <VehicleDialog onClose={() => setDialog('')} onSubmit={createVehicle} />}
       {toast && <div className="toast"><span><Check size={16} /></span>{toast}</div>}
     </>
   )
@@ -489,13 +501,23 @@ function Spec({ label, value }) {
 function OrderDialog({ vehicle, onClose, onSubmit }) {
   const [form, setForm] = useState({ name: '', email: '', phone: '', country: 'Cameroun', city: '', note: '' })
   const [error, setError] = useState('')
-  function submit(event) {
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  async function submit(event) {
     event.preventDefault()
     if (!form.name.trim() || !form.email.trim() || !form.phone.trim()) {
       setError('Veuillez renseigner votre nom, votre e-mail et votre téléphone.')
       return
     }
-    onSubmit(form)
+    setIsSubmitting(true)
+    setError('')
+    try {
+      await onSubmit(form)
+    } catch (submitError) {
+      console.error('Impossible d’envoyer la demande de commande.', submitError)
+      setError(submitError.message)
+    } finally {
+      setIsSubmitting(false)
+    }
   }
   return (
     <Modal onClose={onClose} title="Votre demande de commande" subtitle={`${vehicle.brand} ${vehicle.model} · ${euro.format(vehicle.price)}`}>
@@ -505,7 +527,7 @@ function OrderDialog({ vehicle, onClose, onSubmit }) {
         <Field label="Ville de destination"><input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder="Ex. Douala" /></Field>
         <Field label="Votre message (facultatif)"><textarea value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="Une question ou un détail à préciser ?" rows="3" /></Field>
         {error && <p className="form-error">{error}</p>}
-        <button className="button button-primary form-submit" type="submit">Envoyer ma demande <ArrowRight size={17} /></button>
+        <button className="button button-primary form-submit" type="submit" disabled={isSubmitting}>{isSubmitting ? 'Envoi en cours…' : 'Envoyer ma demande'} <ArrowRight size={17} /></button>
         <p className="form-legal">Cette demande ne constitue pas un paiement ni une réservation définitive.</p>
       </form>
     </Modal>
@@ -524,6 +546,7 @@ function AuthPage({ mode, onClose, onSwitch, onSubmit }) {
   const [registerStep, setRegisterStep] = useState(1)
   const [error, setError] = useState('')
   const [forgotMessage, setForgotMessage] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const isRegister = mode === 'register'
 
   useEffect(() => {
@@ -535,7 +558,7 @@ function AuthPage({ mode, onClose, onSwitch, onSubmit }) {
     return () => window.removeEventListener('keydown', closeOnEscape)
   }, [onClose])
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault()
     if (isRegister && registerStep === 1) {
       setRegisterStep(2)
@@ -545,7 +568,23 @@ function AuthPage({ mode, onClose, onSwitch, onSubmit }) {
       setError('Les mots de passe ne correspondent pas.')
       return
     }
-    onSubmit({ email, name: isRegister ? name.trim() : email.split('@')[0], phone, country })
+    setIsSubmitting(true)
+    setError('')
+    try {
+      await onSubmit({
+        email,
+        name: name.trim(),
+        phone,
+        country,
+        password,
+        mode: isRegister ? 'register' : 'login',
+      })
+    } catch (submitError) {
+      console.error('Échec de l’authentification.', submitError)
+      setError(submitError.message)
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -638,11 +677,11 @@ function AuthPage({ mode, onClose, onSwitch, onSubmit }) {
                 </div>
               )}
               {registerStep === 1 ? (
-                <button className="auth-submit" type="submit">Continuer <ArrowRight size={18} /></button>
+                <button className="auth-submit" type="submit" disabled={isSubmitting}>Continuer <ArrowRight size={18} /></button>
               ) : (
                 <div className="auth-form-actions">
                   <button className="auth-secondary-button" type="button" onClick={() => { setRegisterStep(1); setError('') }}><ArrowLeft size={17} /> Retour</button>
-                  <button className="auth-submit" type="submit">Créer mon compte <UserRoundPlus size={18} /></button>
+                  <button className="auth-submit" type="submit" disabled={isSubmitting}>{isSubmitting ? 'Création en cours…' : 'Créer mon compte'} <UserRoundPlus size={18} /></button>
                 </div>
               )}
             </form>
@@ -666,7 +705,8 @@ function AuthPage({ mode, onClose, onSwitch, onSubmit }) {
               </AuthField>
               <button className="auth-forgot" type="button" onClick={() => setForgotMessage('Contactez contact@reseacess.com pour réinitialiser votre mot de passe.')}>Mot de passe oublié ?</button>
               {forgotMessage && <p className="auth-help-note" role="status">{forgotMessage}</p>}
-              <button className="auth-submit" type="submit">Se connecter <ArrowRight size={18} /></button>
+              {error && <p className="auth-error" role="alert">{error}</p>}
+              <button className="auth-submit" type="submit" disabled={isSubmitting}>{isSubmitting ? 'Connexion en cours…' : 'Se connecter'} <ArrowRight size={18} /></button>
             </form>
             <p className="auth-switch">Vous n’avez pas de compte ? <button type="button" onClick={() => onSwitch('register')}>Créer un compte</button></p>
           </div>
@@ -688,20 +728,26 @@ function AuthField({ id, label, icon, children }) {
   )
 }
 
-function TrackingDialog({ orders, onClose }) {
+function TrackingDialog({ onClose }) {
   const [reference, setReference] = useState('')
   const [email, setEmail] = useState('')
   const [searchedOrder, setSearchedOrder] = useState(null)
   const [error, setError] = useState('')
+  const [isSearching, setIsSearching] = useState(false)
 
-  function searchOrder(event) {
+  async function searchOrder(event) {
     event.preventDefault()
-    const order = orders.find((item) =>
-      item.orderNumber.toLocaleLowerCase() === reference.trim().toLocaleLowerCase()
-      && item.email.toLocaleLowerCase() === email.trim().toLocaleLowerCase())
-
-    setSearchedOrder(order || null)
-    setError(order ? '' : 'Aucune commande ne correspond à cette référence et cette adresse e-mail.')
+    setIsSearching(true)
+    setSearchedOrder(null)
+    setError('')
+    try {
+      setSearchedOrder(await api.orders.track(reference.trim(), email.trim()))
+    } catch (searchError) {
+      console.error('Impossible de récupérer le suivi de commande.', searchError)
+      setError(searchError.message)
+    } finally {
+      setIsSearching(false)
+    }
   }
 
   const trackingStages = {
@@ -730,7 +776,7 @@ function TrackingDialog({ orders, onClose }) {
         <Field label="Adresse e-mail">
           <input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="vous@exemple.com" />
         </Field>
-        <button className="button button-primary form-submit" type="submit"><Search size={16} /> Rechercher ma commande</button>
+        <button className="button button-primary form-submit" type="submit" disabled={isSearching}><Search size={16} /> {isSearching ? 'Recherche…' : 'Rechercher ma commande'}</button>
         {error && <p className="form-error" role="alert">{error}</p>}
       </form>
       {searchedOrder && (
@@ -756,7 +802,7 @@ function TrackingDialog({ orders, onClose }) {
 }
 
 function AccountDialog({ user, orders, onClose, onLogout }) {
-  const userOrders = orders.filter((order) => order.email === user?.email)
+  const userOrders = orders
   return (
     <Modal onClose={onClose} title={`Bonjour ${user?.name || ''}`} subtitle={user?.email}>
       <div className="account-orders">
@@ -768,21 +814,20 @@ function AccountDialog({ user, orders, onClose, onLogout }) {
   )
 }
 
-function AdminLoginDialog({ onClose, onEnter }) {
-  return (
-    <Modal onClose={onClose} title="Espace administration" subtitle="Gérez le catalogue des véhicules et suivez les demandes.">
-      <div className="dialog-form"><button className="button button-primary form-submit" onClick={onEnter}>Ouvrir le tableau de bord <ArrowRight size={17} /></button><p className="form-legal">L’accès à cet espace doit être protégé par une authentification sécurisée.</p></div>
-    </Modal>
-  )
-}
-
 function VehicleDialog({ onClose, onSubmit }) {
   const [form, setForm] = useState({ brand: '', model: '', year: currentYear, mileage: '', price: '', image: '', city: 'Varsovie, Pologne', fuel: 'Diesel', transmission: 'Automatique', tag: 'Nouveau', color: 'Non renseignée', engine: 'Non renseigné', description: 'Véhicule ajouté au catalogue ReseAcess.' })
   function update(key, value) { setForm((current) => ({ ...current, [key]: value })) }
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault()
     if (!form.brand.trim() || !form.model.trim() || Number(form.price) <= 0) return
-    onSubmit({ ...form, year: Number(form.year), mileage: Number(form.mileage) || 0, price: Number(form.price), image: form.image || 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1200&q=85' })
+    await onSubmit({
+      ...form,
+      year: Number(form.year),
+      mileage: Number(form.mileage) || 0,
+      price: Number(form.price),
+      image: form.image || 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1200&q=85',
+      featured: false,
+    })
   }
   return <Modal onClose={onClose} title="Ajouter un véhicule" subtitle="Les informations saisies seront ajoutées au catalogue."><form className="dialog-form" onSubmit={submit}><div className="form-grid"><Field label="Marque"><input required value={form.brand} onChange={(e) => update('brand', e.target.value)} /></Field><Field label="Modèle"><input required value={form.model} onChange={(e) => update('model', e.target.value)} /></Field><Field label="Année"><input type="number" value={form.year} onChange={(e) => update('year', e.target.value)} /></Field><Field label="Kilométrage"><input type="number" value={form.mileage} onChange={(e) => update('mileage', e.target.value)} /></Field><Field label="Prix en EUR"><input required type="number" min="1" value={form.price} onChange={(e) => update('price', e.target.value)} /></Field><Field label="Carburant"><select value={form.fuel} onChange={(e) => update('fuel', e.target.value)}><option>Diesel</option><option>Essence</option><option>Hybride</option><option>Électrique</option></select></Field></div><Field label="URL de la photo"><input type="url" value={form.image} onChange={(e) => update('image', e.target.value)} placeholder="https://…" /></Field><button className="button button-primary form-submit" type="submit">Ajouter au catalogue <ArrowRight size={17} /></button></form></Modal>
 }
@@ -798,7 +843,7 @@ function AdminDashboard({ orders, vehicles, updateOrderStatus, onBack, onAddVehi
         {orders.length ? <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Référence</th><th>Client</th><th>Véhicule</th><th>Destination</th><th>Prix véhicule</th><th>Statut</th></tr></thead><tbody>{orders.map((order) => <tr key={order.orderNumber}><td><strong>{order.orderNumber}</strong><small>{new Date(order.date).toLocaleDateString('fr-FR')}</small></td><td>{order.name}<small>{order.email}</small></td><td>{order.vehicle}</td><td>{order.city ? `${order.city}, ` : ''}{order.country}</td><td>{euro.format(Number(order.price))}</td><td><select value={order.status} onChange={(event) => updateOrderStatus(order.orderNumber, event.target.value)} aria-label={`Statut ${order.orderNumber}`}>{orderStatuses.map((status) => <option key={status} value={status}>{statusNames[status]}</option>)}</select></td></tr>)}</tbody></table></div> : <div className="admin-empty">Aucune demande reçue pour le moment.</div>}
       </section>
       <section className="admin-panel inventory-panel"><div className="admin-panel-heading"><div><h2>Catalogue véhicules</h2><p>{vehicles.length} véhicules au catalogue.</p></div><button className="button button-primary" onClick={onAddVehicle}>Ajouter un véhicule <ArrowRight size={16} /></button></div><div className="inventory-list">{vehicles.slice(0, 5).map((vehicle) => <div className="inventory-item" key={vehicle.id}><img src={vehicle.image} alt="" /><div><strong>{vehicle.brand} {vehicle.model}</strong><small>{vehicle.id} · {vehicle.year} · {vehicle.city}</small></div><span>{euro.format(vehicle.price)}</span></div>)}</div></section>
-      <div className="admin-disclaimer"><ShieldCheck size={17} /> Les modifications sont enregistrées dans ce navigateur. Les comptes et paiements nécessitent une connexion au backend sécurisé.</div>
+      <div className="admin-disclaimer"><ShieldCheck size={17} /> Les modifications sont enregistrées dans la base de données. Les paiements sont effectués directement au fournisseur.</div>
     </main>
   )
 }

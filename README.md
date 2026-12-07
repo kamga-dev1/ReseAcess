@@ -15,14 +15,28 @@ Chaque push sur `main` lance le build et déploie le site sur GitHub Pages. Dans
 
 URL du site : https://kamga-dev1.github.io/ReseAcess/
 
+## Backend et MySQL Workbench
+
+Le backend Spring Boot est dans `backend/`. Le serveur MySQL 8 doit être lancé. Dans MySQL Workbench, ouvrir puis exécuter `backend/database/create_database.sql`; les migrations créeront les tables et le catalogue initial au démarrage de l’API.
+
+Dans PowerShell, depuis la racine du dépôt, lancer le script ci-dessous. Il demande les identifiants MySQL et les identifiants du compte **Admin / fournisseur**; les mots de passe sont saisis sans affichage et ne sont pas enregistrés dans le dépôt. Le compte admin est créé dans MySQL à sa première exécution; s’il existe déjà, son mot de passe n’est pas remplacé.
+
+```powershell
+.\backend\run-local.ps1
+```
+
+Le backend enregistre les inscriptions clients et leurs mots de passe hachés. Le compte admin/fournisseur est provisionné depuis les identifiants saisis dans le script; le formulaire public ne peut pas attribuer ce rôle. Les routes de gestion des véhicules et commandes exigent un jeton de connexion admin.
+
+L’API écoute sur `http://localhost:8080`. `GET /api/health` vérifie MySQL. Le frontend de développement utilise le proxy Vite `/api`; pour un frontend déployé séparément, définir `VITE_API_BASE_URL` avec l’adresse HTTPS de l’API et `CORS_ALLOWED_ORIGINS` avec l’origine du site.
+
 ## Parcours disponibles
 
 - Catalogue avec recherche, filtres, tri et favoris.
 - Fiche véhicule, estimation indicative en FCFA et demande de commande.
-- Espace client et consultation des demandes.
-- Tableau de bord administrateur, mise à jour des statuts et ajout de véhicules.
-- Les données enregistrées depuis le navigateur sont conservées dans le stockage local.
+- Inscription client, connexion et consultation des demandes stockées dans MySQL.
+- Espace Admin / fournisseur protégé, gestion des commandes et ajout de véhicules.
+- Les favoris sont conservés dans le navigateur; les véhicules, comptes et commandes sont stockés dans MySQL.
 
 ## Limites de cette version
 
-Les comptes, statuts et demandes restent locaux et ne sont pas sécurisés ni partagés entre utilisateurs. Aucun paiement n’est collecté. La mise en production nécessite le backend Spring Boot, l’authentification JWT, MySQL, le stockage sécurisé des documents et médias, ainsi que les validations opérationnelles et juridiques du cahier des charges.
+Les opérations de compte utilisent des jetons JWT et les mots de passe sont hachés. Aucun paiement n’est collecté. La mise en production nécessite le déploiement du backend et de la base MySQL sur un hébergement sécurisé, la gestion sécurisée des médias et documents, ainsi que les validations opérationnelles et juridiques du cahier des charges.
